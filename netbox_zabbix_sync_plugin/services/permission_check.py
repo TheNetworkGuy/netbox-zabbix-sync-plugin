@@ -110,15 +110,23 @@ class NetBoxProbe:
 
 
 def _find_local_token(token: str, identity: TokenIdentity) -> LocalToken | None:
-    """Return the token's local user when the token was issued by this NetBox."""
+    """Return the token's local user when the token was issued by this NetBox.
+
+    The identity comes from the (possibly untrusted) server at ``netbox_url``,
+    so a local row is only trusted when the full token matches it, exactly as
+    NetBox's own token authentication does.
+    """
     from users.models import Token
 
     try:
         if token.startswith("nbt_") and "." in token:
-            key = token[len("nbt_") :].split(".", 1)[0]
-            obj = Token.objects.select_related("user").filter(key=key).first()
+            key, secret = token[len("nbt_") :].split(".", 1)
+            obj = Token.objects.select_related("user").filter(version=2, key=key).first()
+            # The key is public; only the secret proves this is the same token.
+            if obj is not None and not obj.validate(secret):
+                obj = None
         else:
-            obj = Token.objects.select_related("user").filter(plaintext=token).first()
+            obj = Token.objects.select_related("user").filter(version=1, plaintext=token).first()
     except Exception:
         logger.exception("Looking up the runner token in the local database failed")
         return None

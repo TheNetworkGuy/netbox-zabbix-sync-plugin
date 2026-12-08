@@ -246,10 +246,10 @@ class LocalBackend:
             )
             logger.info("Runner '%s': Sync completed successfully.", runner_name)
         except RequestError as exc:
-            handler.flush()
             if exc.req.status_code == 403:
-                # Surface which endpoint was denied so missing permissions are obvious.
-                logger.error(
+                # Log via the sync logger so the denied endpoint also lands in the Sync Log output,
+                # not only in the NetBox server log.
+                sync_logger.error(
                     "Runner '%s': NetBox denied access to %s (403 Forbidden). "
                     "The API token's user is missing a view permission for this object type. "
                     "Re-run the setup wizard service account step or grant the permission manually.",
@@ -258,6 +258,7 @@ class LocalBackend:
                 )
             else:
                 logger.exception("Runner '%s': Sync failed with NetBox API error.", runner_name)
+            handler.flush()
             SyncLog.objects.filter(pk=sync_log_pk).update(
                 status=SyncLogStatus.FAILED,
                 finished=timezone.now(),
@@ -270,6 +271,8 @@ class LocalBackend:
                 finished=timezone.now(),
             )
         finally:
+            # Persist anything still buffered before the handler is detached.
+            handler.flush()
             sync_logger.removeHandler(handler)
             sync_logger.setLevel(prev_level)
 
