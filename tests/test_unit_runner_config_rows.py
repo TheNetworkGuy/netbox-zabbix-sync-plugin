@@ -83,6 +83,7 @@ for _stale in (
 
 # Now import the model
 from django.db import connection  # noqa: E402
+from django.db.utils import OperationalError  # noqa: E402
 
 from netbox_zabbix_sync_plugin.models.connect_config import ConnectConfig  # noqa: E402
 from netbox_zabbix_sync_plugin.models.sync_config import SyncConfig  # noqa: E402
@@ -95,7 +96,7 @@ from netbox_zabbix_sync_plugin.models.synchronization_runner import (  # noqa: E
 try:
     with connection.schema_editor() as schema_editor:
         schema_editor.create_model(SynchronizationRunner)
-except Exception:
+except OperationalError:
     pass  # Table already exists from another test module
 
 # Saving a local runner also creates its ConnectConfig/SyncConfig rows
@@ -104,7 +105,7 @@ for _model in (ConnectConfig, SyncConfig):
     try:
         with connection.schema_editor() as schema_editor:
             schema_editor.create_model(_model)
-    except Exception:
+    except OperationalError:
         pass  # Table already exists from another test module
 
 
@@ -198,5 +199,19 @@ def test_migration_backfills_existing_local_runners_only():
 
     assert _config_rows(local) == (1, 1)
     assert _config_rows(remote) == (0, 0)
-    default_config = sys.modules["netbox_zabbix_sync.modules.settings"].DEFAULT_CONFIG
-    assert SyncConfig.objects.get(runner_id=local.pk).config == dict(default_config)
+
+
+def test_migration_fills_sync_config_from_default_config(monkeypatch):
+    _cleanup()
+    settings_mod = sys.modules["netbox_zabbix_sync.modules.settings"]
+    monkeypatch.setattr(settings_mod, "DEFAULT_CONFIG", {"device_cf": "sentinel"})
+    local = SynchronizationRunner(name="old-local", mode=RunnerMode.LOCAL)
+    local.save()
+    SyncConfig.objects.all().delete()
+    # Historical models in a migration do not run the custom SyncConfig.save(),
+    # so the migration itself must fill in the defaults.
+    monkeypatch.setattr(SyncConfig, "save", django_models.Model.save)
+
+    _migration_0010.create_missing_config_rows(_CurrentApps(), None)
+
+    assert SyncConfig.objects.get(runner_id=local.pk).config == {"device_cf": "sentinel"}

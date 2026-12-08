@@ -74,6 +74,7 @@ sys.modules["netbox_zabbix_sync.modules.settings"].DEFAULT_CONFIG = {}  # type: 
 
 # Now import the model
 from django.db import connection  # noqa: E402
+from django.db.utils import OperationalError  # noqa: E402
 from hypothesis import given, settings  # noqa: E402
 from hypothesis import strategies as st  # noqa: E402
 
@@ -93,7 +94,7 @@ for _model in (ConnectConfig, SyncConfig):
     try:
         with connection.schema_editor() as schema_editor:
             schema_editor.create_model(_model)
-    except Exception:
+    except OperationalError:
         pass  # Table already exists from another test module
 
 

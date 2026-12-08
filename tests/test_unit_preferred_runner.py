@@ -83,6 +83,7 @@ for _stale in (
 
 # Now import the model
 from django.db import connection  # noqa: E402
+from django.db.utils import OperationalError  # noqa: E402
 
 from netbox_zabbix_sync_plugin.models.connect_config import ConnectConfig  # noqa: E402
 from netbox_zabbix_sync_plugin.models.sync_config import SyncConfig  # noqa: E402
@@ -103,7 +104,7 @@ for _model in (ConnectConfig, SyncConfig):
     try:
         with connection.schema_editor() as schema_editor:
             schema_editor.create_model(_model)
-    except Exception:
+    except OperationalError:
         pass  # Table already exists from another test module
 
 
