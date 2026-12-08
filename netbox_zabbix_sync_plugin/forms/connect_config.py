@@ -10,18 +10,9 @@ that are already stored on the webserver.
 from django import forms
 
 try:
-    from ..validators import validate_url_with_hostname
+    from ..form_fields import RelaxedURLField
 except ImportError:
-    from netbox_zabbix_sync_plugin.validators import validate_url_with_hostname
-
-
-class _RelaxedURLField(forms.CharField):
-    """A CharField that validates URLs but allows bare hostnames (e.g. http://netbox:8080)."""
-
-    def __init__(self, **kwargs):
-        kwargs.setdefault("max_length", 200)
-        super().__init__(**kwargs)
-        self.validators.append(validate_url_with_hostname)
+    from netbox_zabbix_sync_plugin.form_fields import RelaxedURLField
 
 
 class ConnectConfigEditForm(forms.Form):
@@ -32,7 +23,7 @@ class ConnectConfigEditForm(forms.Form):
         ("token", "API Token"),
     ]
 
-    netbox_url = _RelaxedURLField(
+    netbox_url = RelaxedURLField(
         label="NetBox URL",
         help_text="The URL of this NetBox instance as seen by the webserver",
     )
@@ -47,7 +38,7 @@ class ConnectConfigEditForm(forms.Form):
         widget=forms.PasswordInput(render_value=True),
         help_text="API token for the webserver to access NetBox",
     )
-    zabbix_url = _RelaxedURLField(
+    zabbix_url = RelaxedURLField(
         label="Zabbix URL",
         help_text="The URL of the Zabbix server",
     )

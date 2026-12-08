@@ -10,9 +10,9 @@ Three-step wizard for initial webserver configuration:
 from django import forms
 
 try:
-    from ..validators import validate_url_with_hostname
+    from ..form_fields import RelaxedURLField
 except ImportError:
-    from netbox_zabbix_sync_plugin.validators import validate_url_with_hostname
+    from netbox_zabbix_sync_plugin.form_fields import RelaxedURLField
 
 try:
     from ..models.synchronization_runner import RunnerMode
@@ -74,10 +74,10 @@ class SetupWizardStep1Form(forms.Form):
         max_value=65535,
         help_text="Enter the port number NetBox is accessible on.",
     )
-    url = forms.URLField(
+    url = RelaxedURLField(
         label="Webserver URL",
         required=False,
-        help_text="The URL of the netbox-zabbix-sync webserver (e.g., http://localhost:8007)",
+        help_text="The URL of the netbox-zabbix-sync webserver (e.g., http://localhost:8007 or http://sync-webserver:8000)",
         assume_scheme="http",
     )
     token = forms.CharField(
@@ -122,15 +122,6 @@ class SetupWizardStep1Form(forms.Form):
         return "https" if self.cleaned_data.get("deployment_type") == "https" else "http"
 
 
-class _RelaxedURLField(forms.CharField):
-    """CharField that validates URLs but allows bare hostnames (e.g. http://netbox:8080)."""
-
-    def __init__(self, **kwargs):
-        kwargs.setdefault("max_length", 200)
-        super().__init__(**kwargs)
-        self.validators.append(validate_url_with_hostname)
-
-
 class SetupWizardStep2Form(forms.Form):
     """Step 2: Connect config — NetBox and Zabbix credentials."""
 
@@ -139,7 +130,7 @@ class SetupWizardStep2Form(forms.Form):
         ("token", "API Token"),
     ]
 
-    netbox_url = _RelaxedURLField(
+    netbox_url = RelaxedURLField(
         label="NetBox URL",
         help_text="The URL of this NetBox instance as seen by the webserver",
     )
@@ -148,7 +139,7 @@ class SetupWizardStep2Form(forms.Form):
         widget=forms.PasswordInput(render_value=True),
         help_text="API token for the webserver to access NetBox",
     )
-    zabbix_url = _RelaxedURLField(
+    zabbix_url = RelaxedURLField(
         label="Zabbix URL",
         help_text="The URL of the Zabbix server",
     )
