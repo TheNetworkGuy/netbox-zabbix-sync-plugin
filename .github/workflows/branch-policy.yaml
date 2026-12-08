@@ -12,6 +12,11 @@ on:
 
 permissions: {}
 
+# Only the latest event per pull request matters; cancel superseded runs.
+concurrency:
+  group: branch-policy-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
 jobs:
   source-branch:
     name: Source branch is develop

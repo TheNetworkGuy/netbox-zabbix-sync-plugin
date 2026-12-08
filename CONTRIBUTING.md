@@ -86,8 +86,11 @@ Ready to contribute? Here's how to set up `netbox-zabbix-sync-plugin` for local 
 5. Create a branch for local development:
 
     ```
-    $ git checkout -b name-of-your-bugfix-or-feature
+    $ git fetch origin
+    $ git checkout -b fix/short-description origin/develop
     ```
+
+    Use a `feature/`, `fix/`, `chore/` or `docs/` prefix (see [Branching Strategy](#branching-strategy)).
 
     Now you can make your changes locally.
 
@@ -96,10 +99,10 @@ Ready to contribute? Here's how to set up `netbox-zabbix-sync-plugin` for local 
     ```
     $ git add .
     $ git commit -m "Your detailed description of your changes."
-    $ git push origin name-of-your-bugfix-or-feature
+    $ git push -u origin fix/short-description
     ```
 
-7. Submit a pull request through the GitHub website.
+7. Submit a pull request against `develop` through the GitHub website.
 
 ## Branching Strategy
 

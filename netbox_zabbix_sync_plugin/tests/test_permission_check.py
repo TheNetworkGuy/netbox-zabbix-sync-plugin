@@ -107,6 +107,12 @@ class PermissionCheckDatabaseTest(TestCase):
         report = check_permissions("http://netbox", v2_token(other), {}, probe=AllowAllProbe(self.user))
         self.assertIsNone(report.local_token)
 
+    def test_local_key_with_wrong_secret_is_not_treated_as_local(self):
+        # A server under the attacker's control can echo any user ID; only the secret proves ownership.
+        key = v2_token(self.user)[len("nbt_") :].split(".", 1)[0]
+        _, report = self.check(f"nbt_{key}.not-the-real-secret")
+        self.assertIsNone(report.local_token)
+
 
 class PermissionCheckViewTest(TestCase):
     @classmethod
