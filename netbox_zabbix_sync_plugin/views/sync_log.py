@@ -54,7 +54,12 @@ class SyncLogPollView(RunnerPermissionMixin, View):
     def get(self, request, pk):
         sync_log = _get_sync_log(self.runners, pk)
         # offset = number of characters the client already has
-        offset = int(request.GET.get("offset", 0))
+        try:
+            offset = int(request.GET.get("offset", 0))
+        except (TypeError, ValueError):
+            return JsonResponse({"error": "offset must be a non-negative integer"}, status=400)
+        if offset < 0:
+            return JsonResponse({"error": "offset must be a non-negative integer"}, status=400)
         output = sync_log.output[offset:]
         return JsonResponse(
             {

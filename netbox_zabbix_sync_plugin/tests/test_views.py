@@ -8,7 +8,7 @@ from django.test import TestCase
 from django.urls import reverse
 from users.models import User
 
-from netbox_zabbix_sync_plugin.models import SynchronizationRunner
+from netbox_zabbix_sync_plugin.models import SynchronizationRunner, SyncLog
 
 
 class ViewTestBase(TestCase):
@@ -132,3 +132,43 @@ class SyncScheduleViewTest(ViewTestBase):
         )
         response = self.client.get(url)
         self.assertEqual(response.status_code, 200)
+
+
+class SyncLogPollViewTest(ViewTestBase):
+    """Tests for polling a sync log's output."""
+
+    def setUp(self):
+        super().setUp()
+        self.sync_log = SyncLog.objects.create(
+            runner=self.runner,
+            output="first\nsecond",
+        )
+        self.url = reverse(
+            "plugins:netbox_zabbix_sync_plugin:sync_log_poll",
+            args=[self.sync_log.pk],
+        )
+
+    def test_poll_returns_output_after_the_requested_offset(self):
+        response = self.client.get(self.url, {"offset": "6"})
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["output"], "second")
+        self.assertEqual(response.json()["offset"], len("first\nsecond"))
+
+    def test_poll_rejects_a_non_numeric_offset(self):
+        response = self.client.get(self.url, {"offset": "abc"})
+
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(
+            response.json(),
+            {"error": "offset must be a non-negative integer"},
+        )
+
+    def test_poll_rejects_a_negative_offset(self):
+        response = self.client.get(self.url, {"offset": "-5"})
+
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(
+            response.json(),
+            {"error": "offset must be a non-negative integer"},
+        )
