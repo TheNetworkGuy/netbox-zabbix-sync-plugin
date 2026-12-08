@@ -101,6 +101,15 @@ Ready to contribute? Here's how to set up `netbox-zabbix-sync-plugin` for local 
 
 7. Submit a pull request through the GitHub website.
 
+## Branching Strategy
+
+- `main` contains released code only. Every merge into `main` is a release.
+- `develop` is the integration branch. All work lands here first.
+- Create your branch from `develop`, using a prefix: `feature/`, `fix/`, `chore/` or `docs/` (for example `fix/sync-log-offset`).
+- Open your pull request against **`develop`**. Pull requests into `main` from any other branch fail the required "Source branch is develop" check and cannot be merged.
+- Maintainers release by opening a pull request from `develop` into `main` and merging it with a merge commit (squash and rebase are disabled on `main`, so both branches keep the same history).
+- Direct pushes, force pushes and branch deletion are blocked on both `main` and `develop`.
+
 ## Pull Request Guidelines
 
 Before you submit a pull request, check that it meets these guidelines:
