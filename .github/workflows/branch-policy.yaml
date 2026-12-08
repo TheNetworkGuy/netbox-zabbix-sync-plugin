@@ -1,0 +1,38 @@
+---
+name: Branch Policy
+# Enforces the branching strategy: feature/fix branches are merged into
+# `develop` first; only `develop` may be merged into `main`.
+# GitHub rulesets cannot restrict the source branch of a pull request, so
+# this job is a required status check on `main` (see the `main` ruleset).
+on:
+  pull_request:
+    branches:
+      - main
+    types: [opened, edited, reopened, synchronize]
+
+permissions: {}
+
+# Only the latest event per pull request matters; cancel superseded runs.
+concurrency:
+  group: branch-policy-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  source-branch:
+    name: Source branch is develop
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check that the pull request comes from develop in this repository
+        # Values are passed through env vars instead of being interpolated
+        # into the script, because branch names are controlled by the author.
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          BASE_REPO: ${{ github.repository }}
+        run: |
+          if [ "$HEAD_REF" = "develop" ] && [ "$HEAD_REPO" = "$BASE_REPO" ]; then
+            echo "Pull request comes from $BASE_REPO:develop."
+            exit 0
+          fi
+          echo "::error::Pull requests into main must come from the develop branch of $BASE_REPO (got $HEAD_REPO:$HEAD_REF). Please change the base branch of this pull request to develop. See CONTRIBUTING.md."
+          exit 1

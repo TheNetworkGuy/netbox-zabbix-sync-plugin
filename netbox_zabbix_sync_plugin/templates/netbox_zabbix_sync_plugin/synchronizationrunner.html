@@ -85,6 +85,11 @@
             <a href="{% url 'plugins:netbox_zabbix_sync_plugin:sync_config' pk=object.pk %}" class="btn btn-sm btn-outline-primary">
               Sync Config
             </a>
+            {% if perms.netbox_zabbix_sync_plugin.change_synchronizationrunner %}
+              <a href="{% url 'plugins:netbox_zabbix_sync_plugin:permission_check' pk=object.pk %}" class="btn btn-sm btn-outline-secondary ms-2" title="Troubleshoot NetBox API permissions of the runner's token">
+                <i class="mdi mdi-shield-search"></i> Permission Check
+              </a>
+            {% endif %}
           {% else %}
             <span class="text-muted">Configure URL and token to manage runner configuration.</span>
           {% endif %}

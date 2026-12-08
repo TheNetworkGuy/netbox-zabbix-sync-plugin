@@ -441,3 +441,6 @@ __marimo__/
 
 # Visual code studio
 .vscode/
+
+# Local scratch space for analysis and downloads
+/tmp/

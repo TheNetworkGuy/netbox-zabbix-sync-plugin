@@ -11,6 +11,7 @@ from .force_sync import (
     VMForceSyncView,
 )
 from .import_config import ImportConfigView
+from .permission_check import PermissionCheckView
 from .setup_wizard import (
     SetupWizardStep1View,
     SetupWizardStep2View,
@@ -46,6 +47,7 @@ __all__ = (
     "ConnectConfigView",
     "ConnectConfigEditView",
     "ImportConfigView",
+    "PermissionCheckView",
     "DeviceForceSyncView",
     "VMForceSyncView",
     "DeviceZabbixTabView",

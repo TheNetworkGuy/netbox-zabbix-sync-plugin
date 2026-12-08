@@ -1234,6 +1234,7 @@ source = { editable = "." }
 dependencies = [
     { name = "cryptography" },
     { name = "netbox-zabbix-sync" },
+    { name = "requests" },
     { name = "zabbix-utils" },
 ]
 
@@ -1254,6 +1255,7 @@ test = [
 requires-dist = [
     { name = "cryptography" },
     { name = "netbox-zabbix-sync", specifier = "==4.2.0" },
+    { name = "requests" },
     { name = "zabbix-utils", specifier = ">=2.0.0" },
 ]
 

@@ -184,6 +184,7 @@ class LocalBackend:
         """Run the sync library. Called from a thread or directly."""
         from django.utils import timezone
         from netbox_zabbix_sync import Sync
+        from pynetbox.core.query import RequestError
 
         from ..models.sync_log import SyncLog, SyncLogStatus
         from .sync_log_handler import SyncLogDBHandler
@@ -244,6 +245,24 @@ class LocalBackend:
                 finished=timezone.now(),
             )
             logger.info("Runner '%s': Sync completed successfully.", runner_name)
+        except RequestError as exc:
+            if exc.req.status_code == 403:
+                # Log via the sync logger so the denied endpoint also lands in the Sync Log output,
+                # not only in the NetBox server log.
+                sync_logger.error(
+                    "Runner '%s': NetBox denied access to %s (403 Forbidden). "
+                    "The API token's user is missing a view permission for this object type. "
+                    "Re-run the setup wizard service account step or grant the permission manually.",
+                    runner_name,
+                    exc.req.url,
+                )
+            else:
+                logger.exception("Runner '%s': Sync failed with NetBox API error.", runner_name)
+            handler.flush()
+            SyncLog.objects.filter(pk=sync_log_pk).update(
+                status=SyncLogStatus.FAILED,
+                finished=timezone.now(),
+            )
         except Exception:
             handler.flush()
             logger.exception("Runner '%s': Sync failed with exception.", runner_name)
@@ -252,6 +271,8 @@ class LocalBackend:
                 finished=timezone.now(),
             )
         finally:
+            # Persist anything still buffered before the handler is detached.
+            handler.flush()
             sync_logger.removeHandler(handler)
             sync_logger.setLevel(prev_level)
 

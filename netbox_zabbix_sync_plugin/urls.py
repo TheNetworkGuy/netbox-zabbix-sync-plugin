@@ -50,6 +50,7 @@ urlpatterns = (
         views.SyncConfigDeleteKeyView.as_view(),
         name="sync_config_delete_key",
     ),
+    path("runners/<int:pk>/permission-check/", views.PermissionCheckView.as_view(), name="permission_check"),
     path("runners/<int:pk>/sync-schedule/", views.SyncScheduleView.as_view(), name="sync_schedule"),
     path("runners/<int:pk>/sync-logs/", views.SyncLogListView.as_view(), name="sync_log_list"),
     path("sync-logs/<int:pk>/", views.SyncLogDetailView.as_view(), name="sync_log_detail"),

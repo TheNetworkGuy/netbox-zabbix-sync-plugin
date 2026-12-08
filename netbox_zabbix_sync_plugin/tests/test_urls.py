@@ -61,6 +61,9 @@ class URLResolutionTest(TestCase):
     def test_sync_schedule(self):
         self.assertIsNotNone(self._resolve("sync_schedule", pk=self.runner.pk))
 
+    def test_permission_check(self):
+        self.assertIsNotNone(self._resolve("permission_check", pk=self.runner.pk))
+
     def test_schedule_synchronization(self):
         self.assertIsNotNone(self._resolve("schedule_synchronization"))
 

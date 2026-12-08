@@ -62,6 +62,7 @@ ROUTES = (
     Route("sync_config_import", "get", "change"),
     Route("sync_config_import", "post", "change"),
     Route("sync_config_delete_key", "post", "change"),
+    Route("permission_check", "get", "change"),
     Route("sync_schedule", "get", "view"),
     Route("sync_schedule", "post", "change", data={"action": "unknown"}),
     Route("sync_log_list", "get", "view"),

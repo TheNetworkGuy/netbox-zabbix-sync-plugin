@@ -1,0 +1,150 @@
+{% extends 'generic/_base.html' %}
+
+{% block title %}Permission Check — {{ runner.name }}{% endblock %}
+
+{% block content %}
+<div class="row">
+  <div class="col col-md-12">
+
+    {% if config_error %}
+      <div class="alert alert-warning" role="alert">
+        <i class="mdi mdi-alert"></i> {{ config_error }}
+      </div>
+    {% endif %}
+
+    {% if remote %}
+      <div class="alert alert-info" role="alert">
+        <i class="mdi mdi-information"></i>
+        This is a remote runner. Its NetBox token is stored on the webserver and is never sent to this plugin,
+        so the token can't be tested from here. The table lists what the current sync configuration needs;
+        grant these to the token's user on the webserver side.
+      </div>
+    {% elif report.error %}
+      <div class="alert alert-danger" role="alert">
+        <i class="mdi mdi-close-circle"></i> {{ report.error }}
+      </div>
+    {% elif problems %}
+      <div class="alert alert-danger" role="alert">
+        <i class="mdi mdi-close-circle"></i>
+        {{ problems|length }} permission{{ problems|length|pluralize }} needed by the current configuration
+        {{ problems|length|pluralize:"is,are" }} missing or could not be checked. A sync that hits a denied endpoint
+        stops with HTTP 403.
+      </div>
+    {% else %}
+      <div class="alert alert-success" role="alert">
+        <i class="mdi mdi-check-circle"></i>
+        The token has every permission that could be verified for the current configuration.
+      </div>
+    {% endif %}
+
+    {% if render_config_context %}
+      <div class="alert alert-warning" role="alert">
+        <i class="mdi mdi-alert"></i>
+        <code>render_config_context</code> is enabled. Jinja templates in config contexts get the full NetBox API,
+        so any object type they query also needs a view permission. Those can't be derived from the configuration.
+      </div>
+    {% endif %}
+
+    {% if report.identity %}
+      <div class="card mb-3">
+        <h5 class="card-header">Token</h5>
+        <table class="table table-hover attr-table">
+          <tr>
+            <th scope="row">NetBox URL</th>
+            <td>{{ runner.connect_config.netbox_url }}</td>
+          </tr>
+          <tr>
+            <th scope="row">Authenticated as</th>
+            <td>{{ report.identity.username }}</td>
+          </tr>
+          <tr>
+            <th scope="row">Issued by this NetBox</th>
+            <td>
+              {% if report.local_token %}
+                <span class="badge text-bg-success">Yes</span>
+              {% else %}
+                <span class="badge text-bg-secondary">No</span>
+                <span class="text-muted ms-1">Write permissions and constraints can't be checked.</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% if report.local_token %}
+            <tr>
+              <th scope="row">Write enabled</th>
+              <td>
+                {% if report.local_token.write_enabled %}
+                  <span class="badge text-bg-success">Yes</span>
+                {% else %}
+                  <span class="badge text-bg-danger">No</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% endif %}
+        </table>
+      </div>
+    {% endif %}
+
+    {% if report.results or requirements %}
+      <div class="card">
+        <h5 class="card-header">Permissions</h5>
+        <div class="table-responsive">
+          <table class="table table-hover mb-0">
+            <thead>
+              <tr>
+                <th scope="col">Object type</th>
+                <th scope="col">Action</th>
+                <th scope="col">Needed</th>
+                {% if not remote %}<th scope="col">Status</th>{% endif %}
+                <th scope="col">Why</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% if remote %}
+                {% for req, assessment in requirements %}
+                  <tr{% if assessment.need == "not_needed" %} class="text-muted"{% endif %}>
+                    <td>{{ req.label }} <code class="ms-1">{{ req.object_type }}</code></td>
+                    <td>{{ req.action }}</td>
+                    <td>{% include "netbox_zabbix_sync_plugin/inc/permission_need_badge.html" with need=assessment.need %}</td>
+                    <td>{{ assessment.reason }}</td>
+                  </tr>
+                {% endfor %}
+              {% else %}
+                {% for result in report.results %}
+                  <tr{% if result.assessment.need == "not_needed" %} class="text-muted"{% endif %}>
+                    <td>{{ result.requirement.label }} <code class="ms-1">{{ result.requirement.object_type }}</code></td>
+                    <td>{{ result.requirement.action }}</td>
+                    <td>{% include "netbox_zabbix_sync_plugin/inc/permission_need_badge.html" with need=result.assessment.need %}</td>
+                    <td>
+                      {% if result.status == "granted" %}
+                        <span class="badge text-bg-success">Granted</span>
+                      {% elif result.status == "constrained" %}
+                        <span class="badge text-bg-warning">Constrained</span>
+                      {% elif result.status == "unverified" %}
+                        <span class="badge text-bg-secondary">Not verified</span>
+                      {% elif result.assessment.need == "not_needed" %}
+                        <span class="badge text-bg-secondary">{% if result.status == "denied" %}Denied{% else %}Error{% endif %}</span>
+                      {% else %}
+                        <span class="badge text-bg-danger">{% if result.status == "denied" %}Denied{% else %}Error{% endif %}</span>
+                      {% endif %}
+                    </td>
+                    <td>
+                      {{ result.assessment.reason }}
+                      {% if result.detail %}<div class="small text-muted">{{ result.detail }}</div>{% endif %}
+                    </td>
+                  </tr>
+                {% endfor %}
+              {% endif %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    {% endif %}
+
+    <div class="text-end my-3">
+      <a href="{{ runner.get_absolute_url }}" class="btn btn-outline-secondary">
+        Back to Runner
+      </a>
+    </div>
+  </div>
+</div>
+{% endblock content %}
