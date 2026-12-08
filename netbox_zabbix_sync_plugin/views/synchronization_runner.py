@@ -27,27 +27,15 @@ class SynchronizationRunnerView(generic.ObjectView):
         job = SyncJob.get_jobs(instance=instance).filter(status__in=JobStatusChoices.ENQUEUED_STATE_CHOICES).first()
         interval_labels = dict(JobIntervalChoices.CHOICES)
 
-        # Check if a local-mode runner needs setup (missing ConnectConfig/SyncConfig)
+        # A local-mode runner needs setup until its connect config has a NetBox URL.
+        # The config rows are created when the runner is saved (see the post_save
+        # signal in models/synchronization_runner.py); this GET view only reads.
         needs_local_setup = False
         if instance.mode == RunnerMode.LOCAL:
             from ..models.connect_config import ConnectConfig
-            from ..models.sync_config import SyncConfig
 
-            has_connect_config = ConnectConfig.objects.filter(runner=instance).exists()
-            has_sync_config = SyncConfig.objects.filter(runner=instance).exists()
-
-            # Auto-create missing configs so manually created runners aren't blocked
-            if not has_connect_config:
-                ConnectConfig.objects.create(runner=instance)
-                has_connect_config = True
-            if not has_sync_config:
-                SyncConfig.objects.create(runner=instance)
-                has_sync_config = True
-
-            # Check if the connect config has been filled in (netbox_url is the minimum)
-            cc = ConnectConfig.objects.get(runner=instance)
-            if not cc.netbox_url:
-                needs_local_setup = True
+            cc = ConnectConfig.objects.filter(runner=instance).first()
+            needs_local_setup = cc is None or not cc.netbox_url
 
         return {
             "scheduled_job": job,

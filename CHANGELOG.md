@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- Local runners now get their connect config and sync config as soon as they are saved (UI, REST API, bulk import, or switching a runner to local mode). Previously these were only created when someone opened the runner's detail page, so syncs of a runner that had never been viewed failed, and viewing the page wrote to the database. A data migration creates the missing rows for existing local runners (#39)
+
 ## [0.6.0] - 2026-12-06
 
 ### Changed

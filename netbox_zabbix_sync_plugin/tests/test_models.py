@@ -4,7 +4,8 @@ Model tests for SynchronizationRunner.
 
 from django.test import TestCase
 
-from netbox_zabbix_sync_plugin.models import SynchronizationRunner
+from netbox_zabbix_sync_plugin.models import ConnectConfig, SyncConfig, SynchronizationRunner
+from netbox_zabbix_sync_plugin.models.synchronization_runner import RunnerMode
 
 
 class SynchronizationRunnerModelTest(TestCase):
@@ -52,3 +53,34 @@ class SynchronizationRunnerModelTest(TestCase):
         SynchronizationRunner.objects.create(name="Zulu Runner")
         runners = list(SynchronizationRunner.objects.values_list("name", flat=True))
         self.assertEqual(runners, sorted(runners))
+
+
+class SynchronizationRunnerConfigRowsTest(TestCase):
+    """A local runner gets its ConnectConfig/SyncConfig rows when it is saved (#39)."""
+
+    def test_local_runner_gets_config_rows(self):
+        runner = SynchronizationRunner.objects.create(name="Local Runner", mode=RunnerMode.LOCAL)
+        self.assertTrue(ConnectConfig.objects.filter(runner=runner).exists())
+        self.assertTrue(SyncConfig.objects.filter(runner=runner).exists())
+
+    def test_remote_runner_gets_no_config_rows(self):
+        runner = SynchronizationRunner.objects.create(
+            name="Remote Runner",
+            mode=RunnerMode.REMOTE,
+            url="http://webserver.example.com:8007",
+            token="test-token-value",
+        )
+        self.assertFalse(ConnectConfig.objects.filter(runner=runner).exists())
+        self.assertFalse(SyncConfig.objects.filter(runner=runner).exists())
+
+    def test_switching_to_local_creates_config_rows(self):
+        runner = SynchronizationRunner.objects.create(
+            name="Switching Runner",
+            mode=RunnerMode.REMOTE,
+            url="http://webserver.example.com:8007",
+            token="test-token-value",
+        )
+        runner.mode = RunnerMode.LOCAL
+        runner.save()
+        self.assertTrue(ConnectConfig.objects.filter(runner=runner).exists())
+        self.assertTrue(SyncConfig.objects.filter(runner=runner).exists())

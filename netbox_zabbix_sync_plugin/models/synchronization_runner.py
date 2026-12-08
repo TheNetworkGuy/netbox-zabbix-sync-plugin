@@ -10,7 +10,7 @@ https://docs.netbox.dev/en/stable/development/models/#netbox-model-features
 
 from django.core.exceptions import ValidationError
 from django.db import models, transaction
-from django.db.models.signals import post_delete
+from django.db.models.signals import post_delete, post_save
 from django.dispatch import receiver
 from django.urls import reverse
 from netbox.models import NetBoxModel
@@ -115,3 +115,20 @@ def promote_preferred_on_delete(sender, instance, **kwargs):
         if next_runner is not None:
             next_runner.preferred = True
             next_runner.save(update_fields=["preferred"])
+
+
+@receiver(post_save, sender=SynchronizationRunner)
+def ensure_local_config_rows(sender, instance, raw=False, **kwargs):
+    """Create the ConnectConfig and SyncConfig rows of a local runner if missing.
+
+    Runs on every save, so runners created through the UI, the REST API or bulk
+    import, and runners switched from remote to local mode, all get their rows.
+    Skipped for fixture loading (``raw``), where related rows come from the fixture.
+    """
+    if raw or instance.mode != RunnerMode.LOCAL:
+        return
+    from .connect_config import ConnectConfig
+    from .sync_config import SyncConfig
+
+    ConnectConfig.objects.get_or_create(runner_id=instance.pk)
+    SyncConfig.objects.get_or_create(runner_id=instance.pk)
