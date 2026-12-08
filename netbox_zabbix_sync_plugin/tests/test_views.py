@@ -8,7 +8,7 @@ from django.test import TestCase
 from django.urls import reverse
 from users.models import User
 
-from netbox_zabbix_sync_plugin.models import SynchronizationRunner
+from netbox_zabbix_sync_plugin.models import ConnectConfig, SyncConfig, SynchronizationRunner
 
 
 class ViewTestBase(TestCase):
@@ -68,6 +68,19 @@ class RunnerDetailViewTest(ViewTestBase):
         )
         response = self.client.get(url)
         self.assertNotContains(response, "test-token")
+
+    def test_detail_view_does_not_create_config_rows(self):
+        """GET must not write to the database (#39)."""
+        ConnectConfig.objects.filter(runner=self.runner).delete()
+        SyncConfig.objects.filter(runner=self.runner).delete()
+        url = reverse(
+            "plugins:netbox_zabbix_sync_plugin:synchronizationrunner",
+            args=[self.runner.pk],
+        )
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(ConnectConfig.objects.filter(runner=self.runner).exists())
+        self.assertFalse(SyncConfig.objects.filter(runner=self.runner).exists())
 
 
 class RunnerEditViewTest(ViewTestBase):

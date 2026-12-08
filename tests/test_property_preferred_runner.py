@@ -74,9 +74,12 @@ sys.modules["netbox_zabbix_sync.modules.settings"].DEFAULT_CONFIG = {}  # type: 
 
 # Now import the model
 from django.db import connection  # noqa: E402
+from django.db.utils import OperationalError  # noqa: E402
 from hypothesis import given, settings  # noqa: E402
 from hypothesis import strategies as st  # noqa: E402
 
+from netbox_zabbix_sync_plugin.models.connect_config import ConnectConfig  # noqa: E402
+from netbox_zabbix_sync_plugin.models.sync_config import SyncConfig  # noqa: E402
 from netbox_zabbix_sync_plugin.models.synchronization_runner import (  # noqa: E402
     SynchronizationRunner,
 )
@@ -85,9 +88,30 @@ from netbox_zabbix_sync_plugin.models.synchronization_runner import (  # noqa: E
 with connection.schema_editor() as schema_editor:
     schema_editor.create_model(SynchronizationRunner)
 
+# Saving a local runner also creates its ConnectConfig/SyncConfig rows
+# (post_save signal), so their tables must exist too.
+for _model in (ConnectConfig, SyncConfig):
+    try:
+        with connection.schema_editor() as schema_editor:
+            schema_editor.create_model(_model)
+    except OperationalError:
+        pass  # Table already exists from another test module
+
+
+def _delete_config_rows(runners):
+    """Delete the runners' ConnectConfig/SyncConfig rows.
+
+    The plugin is not an installed app in this minimal setup, so Django does not
+    know about the reverse relations and cannot cascade the delete itself.
+    """
+    runner_ids = [runner.pk for runner in runners]
+    ConnectConfig.objects.filter(runner_id__in=runner_ids).delete()
+    SyncConfig.objects.filter(runner_id__in=runner_ids).delete()
+
 
 def _cleanup():
     """Delete all runners without triggering promotion logic issues."""
+    _delete_config_rows(SynchronizationRunner.objects.all())
     SynchronizationRunner.objects.all().delete()
 
 
@@ -151,6 +175,7 @@ def test_preferred_deletion_promotes_lowest_pk(n):
     target.save()
 
     # Delete the preferred runner
+    _delete_config_rows([target])
     target.delete()
 
     # The remaining runner with the lowest PK should now be preferred

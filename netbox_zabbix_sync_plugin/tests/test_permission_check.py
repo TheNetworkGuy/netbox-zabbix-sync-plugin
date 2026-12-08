@@ -13,7 +13,7 @@ from django.urls import reverse
 from extras.models import JournalEntry
 from users.models import Group, ObjectPermission, Token, User
 
-from netbox_zabbix_sync_plugin.models import ConnectConfig, SyncConfig, SynchronizationRunner
+from netbox_zabbix_sync_plugin.models import SynchronizationRunner
 from netbox_zabbix_sync_plugin.services.permission_check import Status, TokenIdentity, check_permissions
 
 PASSWORD = "Test-Passw0rd!"
@@ -118,8 +118,7 @@ class PermissionCheckViewTest(TestCase):
     @classmethod
     def setUpTestData(cls):
         cls.runner = SynchronizationRunner.objects.create(name="Check Runner", mode="local")
-        ConnectConfig.objects.create(runner=cls.runner)
-        SyncConfig.objects.create(runner=cls.runner)
+        # Saving a local runner creates its ConnectConfig/SyncConfig rows (#39).
         cls.remote = SynchronizationRunner.objects.create(
             name="Remote Runner", mode="remote", url="http://webserver:8007", token="t"
         )

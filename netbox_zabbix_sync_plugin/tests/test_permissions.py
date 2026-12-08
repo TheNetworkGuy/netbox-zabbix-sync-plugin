@@ -18,7 +18,7 @@ from netbox.views.generic.base import BaseMultiObjectView, BaseObjectView
 from users.models import ObjectPermission, User
 from virtualization.models import VirtualMachine
 
-from netbox_zabbix_sync_plugin.models import ConnectConfig, SyncConfig, SynchronizationRunner, SyncLog
+from netbox_zabbix_sync_plugin.models import SynchronizationRunner, SyncLog
 from netbox_zabbix_sync_plugin.urls import urlpatterns
 from netbox_zabbix_sync_plugin.views.mixins import RunnerPermissionMixin
 from netbox_zabbix_sync_plugin.views.setup_wizard import SESSION_RUNNER_ID, SESSION_STEP
@@ -92,8 +92,7 @@ class PermissionTestBase(TestCase):
     @classmethod
     def setUpTestData(cls):
         cls.runner = SynchronizationRunner.objects.create(name="Permission Runner", mode="local")
-        ConnectConfig.objects.create(runner=cls.runner, zabbix_url="")
-        SyncConfig.objects.create(runner=cls.runner)
+        # Saving a local runner creates its ConnectConfig/SyncConfig rows (#39).
         cls.sync_log = SyncLog.objects.create(runner=cls.runner)
 
         site = Site.objects.create(name="Permission Site", slug="permission-site")
