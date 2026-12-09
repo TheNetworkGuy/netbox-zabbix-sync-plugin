@@ -60,6 +60,10 @@ def test_rejects_values_that_are_not_http_urls(url):
 def test_assume_scheme_is_prepended_when_missing():
     field = RelaxedURLField(assume_scheme="http")
     assert field.clean("sync-webserver:8000") == "http://sync-webserver:8000"
+
+
+def test_assume_scheme_leaves_an_explicit_scheme_alone():
+    field = RelaxedURLField(assume_scheme="http")
     assert field.clean("https://sync-webserver:8000") == "https://sync-webserver:8000"
 
 

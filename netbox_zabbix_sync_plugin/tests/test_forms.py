@@ -61,9 +61,12 @@ class RunnerURLFormTest(TestCase):
                 self.assertFalse(form.is_valid())
                 self.assertIn("url", form.errors)
 
-    def test_bulk_edit_form_field(self):
+    def test_bulk_edit_form_field_accepts_short_hostname(self):
         field = SynchronizationRunnerBulkEditForm.base_fields["url"]
         self.assertEqual(field.clean(SHORT_HOSTNAME_URL), SHORT_HOSTNAME_URL)
+
+    def test_bulk_edit_form_field_rejects_invalid_urls(self):
+        field = SynchronizationRunnerBulkEditForm.base_fields["url"]
         for url in INVALID_URLS:
             with self.subTest(url=url), self.assertRaises(ValidationError):
                 field.clean(url)

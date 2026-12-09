@@ -19,7 +19,7 @@ class RelaxedURLField(forms.CharField):
         super().__init__(**kwargs)
         self.validators.append(validate_url_with_hostname)
 
-    def to_python(self, value):
+    def to_python(self, value: str | None) -> str:
         value = super().to_python(value)
         if value and self.assume_scheme and "://" not in value:
             value = f"{self.assume_scheme}://{value}"
