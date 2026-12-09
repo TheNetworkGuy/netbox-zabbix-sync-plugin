@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- A remote runner's webserver URL can now be a Docker service name or other short hostname without a TLD (e.g. `http://sync-webserver:8000`). The setup wizard, the runner add/edit and bulk edit forms, bulk import and the model itself previously rejected it with "Enter a valid URL". ([#37](https://github.com/TheNetworkGuy/netbox-zabbix-sync-plugin/issues/37))
+
 ## [0.6.0] - 2026-12-06
 
 ### Changed

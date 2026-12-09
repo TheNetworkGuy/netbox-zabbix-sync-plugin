@@ -14,6 +14,7 @@ from netbox.forms import (
 )
 from utilities.forms.fields import CommentField
 
+from ..form_fields import RelaxedURLField
 from ..models import SynchronizationRunner
 from ..models.synchronization_runner import RunnerMode
 
@@ -21,6 +22,12 @@ from ..models.synchronization_runner import RunnerMode
 class SynchronizationRunnerForm(NetBoxModelForm):
     """Form for creating and editing SynchronizationRunner objects."""
 
+    url = RelaxedURLField(
+        required=False,
+        label="URL",
+        assume_scheme="http",
+        help_text="URL of the remote netbox-zabbix-sync webserver (remote mode only)",
+    )
     comments = CommentField()
 
     class Meta:
@@ -40,7 +47,6 @@ class SynchronizationRunnerForm(NetBoxModelForm):
             "mode": forms.RadioSelect,
         }
         help_texts = {
-            "url": "URL of the remote netbox-zabbix-sync webserver (remote mode only)",
             "token": "HMAC token for the remote webserver (remote mode only)",
         }
 
@@ -89,7 +95,7 @@ class SynchronizationRunnerBulkEditForm(NetBoxModelBulkEditForm):
         choices=[("", "---------")] + list(RunnerMode.choices),
         label="Mode",
     )
-    url = forms.URLField(required=False, label="URL", assume_scheme="http")
+    url = RelaxedURLField(required=False, label="URL", assume_scheme="http")
     token = forms.CharField(required=False, label="Token", widget=forms.PasswordInput(render_value=True))
 
     class Meta:

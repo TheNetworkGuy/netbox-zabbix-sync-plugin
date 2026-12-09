@@ -17,6 +17,7 @@ from netbox.models import NetBoxModel
 from netbox.models.features import JobsMixin
 
 from ..fields import EncryptedCharField
+from ..validators import validate_url_with_hostname
 
 
 class RunnerMode(models.TextChoices):
@@ -36,9 +37,10 @@ class SynchronizationRunner(JobsMixin, NetBoxModel):
 
     name = models.CharField(max_length=100, unique=True, help_text="Unique name for this synchronization runner")
     description = models.CharField(max_length=200, blank=True, help_text="Optional description of the runner")
-    url = models.URLField(
+    url = models.CharField(
         max_length=200,
         blank=True,
+        validators=[validate_url_with_hostname],
         help_text="URL of the remote netbox-zabbix-sync webserver (remote mode only)",
     )
     token = EncryptedCharField(
