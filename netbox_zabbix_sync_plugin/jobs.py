@@ -18,19 +18,20 @@ class SyncJob(JobRunner):
 
     def run(self, *args, **kwargs):
         # JobRunner.handle() marks the job as completed unless run() raises.
+        # The job log stores messages without their arguments, so format them here.
         runner = self.job.object
         if not runner:
-            self.logger.error("SyncJob: no runner associated with job %s", self.job.pk)
+            self.logger.error(f"SyncJob: no runner associated with job {self.job.pk}")
             raise JobFailed("No runner associated with this job")
 
         try:
             backend = get_backend(runner)
             backend.trigger_sync({}, background=False)
         except (WebserverError, RuntimeError) as e:
-            self.logger.error("SyncJob: sync failed for runner %s: %s", runner.name, e)
+            self.logger.error(f"SyncJob: sync failed for runner {runner.name}: {e}")
             raise JobFailed(str(e)) from e
-        except Exception:
-            self.logger.exception("SyncJob: unexpected error for runner %s", runner.name)
+        except Exception as e:
+            self.logger.exception(f"SyncJob: unexpected error for runner {runner.name}: {e!r}")
             raise
 
-        self.logger.info("SyncJob: sync completed for runner %s", runner.name)
+        self.logger.info(f"SyncJob: sync completed for runner {runner.name}")
