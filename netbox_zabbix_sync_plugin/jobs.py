@@ -4,13 +4,10 @@ Background jobs for the Zabbix Sync Plugin.
 SyncJob uses NetBox's JobRunner system to execute periodic syncs.
 """
 
-import logging
-
+from core.exceptions import JobFailed
 from netbox.jobs import JobRunner
 
 from .services import WebserverError, get_backend
-
-logger = logging.getLogger(__name__)
 
 
 class SyncJob(JobRunner):
@@ -20,18 +17,21 @@ class SyncJob(JobRunner):
         name = "Synchronization Job"
 
     def run(self, *args, **kwargs):
+        # JobRunner.handle() marks the job as completed unless run() raises.
+        # The job log stores messages without their arguments, so format them here.
         runner = self.job.object
         if not runner:
-            logger.error("SyncJob: no runner associated with job %s", self.job.pk)
-            return
+            self.logger.error(f"SyncJob: no runner associated with job {self.job.pk}")
+            raise JobFailed("No runner associated with this job")
 
         try:
             backend = get_backend(runner)
             backend.trigger_sync({}, background=False)
-            logger.info("SyncJob: sync completed for runner %s", runner.name)
-        except WebserverError as e:
-            logger.error("SyncJob: sync failed for runner %s: %s", runner.name, e.message)
-        except RuntimeError as e:
-            logger.error("SyncJob: sync failed for runner %s: %s", runner.name, e)
-        except Exception:
-            logger.exception("SyncJob: unexpected error for runner %s", runner.name)
+        except (WebserverError, RuntimeError) as e:
+            self.logger.error(f"SyncJob: sync failed for runner {runner.name}: {e}")
+            raise JobFailed(str(e)) from e
+        except Exception as e:
+            self.logger.exception(f"SyncJob: unexpected error for runner {runner.name}: {e!r}")
+            raise
+
+        self.logger.info(f"SyncJob: sync completed for runner {runner.name}")

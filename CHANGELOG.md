@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- A scheduled sync that fails is now shown as failed or errored in NetBox's Jobs view instead of completed, for both local and remote runners, and the reason is written to the job's log (#22)
+
 ## [0.6.0] - 2026-12-06
 
 ### Changed

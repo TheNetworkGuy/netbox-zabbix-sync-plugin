@@ -25,7 +25,7 @@ class ExecuteSyncTest(TestCase):
 
     def run_sync(self, sync):
         with mock.patch("netbox_zabbix_sync.Sync", return_value=sync):
-            LocalBackend._execute_sync(
+            error = LocalBackend._execute_sync(
                 {
                     "config": {},
                     "nb_host": "http://netbox",
@@ -42,6 +42,7 @@ class ExecuteSyncTest(TestCase):
                 }
             )
         self.sync_log.refresh_from_db()
+        return error
 
     def forbidden_sync(self):
         sync = mock.Mock()
@@ -56,3 +57,12 @@ class ExecuteSyncTest(TestCase):
     def test_forbidden_netbox_request_writes_denied_url_to_sync_log(self):
         self.run_sync(self.forbidden_sync())
         self.assertIn(f"NetBox denied access to {DENIED_URL} (403 Forbidden)", self.sync_log.output)
+
+    def test_forbidden_netbox_request_returns_the_denied_url(self):
+        self.assertIn(DENIED_URL, self.run_sync(self.forbidden_sync()))
+
+    def test_successful_sync_returns_no_error(self):
+        sync = mock.Mock()
+        sync.connect.return_value = True
+        self.assertIsNone(self.run_sync(sync))
+        self.assertEqual(self.sync_log.status, SyncLogStatus.COMPLETED)
