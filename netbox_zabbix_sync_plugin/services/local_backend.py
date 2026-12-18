@@ -70,6 +70,10 @@ class LocalBackend:
             background: If True (default), run in a daemon thread so the HTTP
                 response returns immediately. If False, run synchronously
                 (suitable for background job workers).
+
+        Raises:
+            RuntimeError: If a synchronous sync fails. A background sync only
+                reports failure through its SyncLog.
         """
         import json
         import threading
@@ -175,13 +179,19 @@ class LocalBackend:
             )
             thread.start()
         else:
-            self._execute_sync(sync_context)
+            error = self._execute_sync(sync_context)
+            if error:
+                raise RuntimeError(error)
 
         return {"sync_log_id": sync_log.pk}
 
     @staticmethod
-    def _execute_sync(ctx: dict) -> None:
-        """Run the sync library. Called from a thread or directly."""
+    def _execute_sync(ctx: dict) -> str | None:
+        """Run the sync library. Called from a thread or directly.
+
+        Returns None on success, or the reason the sync failed. Failures are
+        returned instead of raised because nothing can catch them in a thread.
+        """
         from django.utils import timezone
         from netbox_zabbix_sync import Sync
         from pynetbox.core.query import RequestError
@@ -230,7 +240,7 @@ class LocalBackend:
                     status=SyncLogStatus.FAILED,
                     finished=timezone.now(),
                 )
-                return
+                return f"Could not connect to NetBox ({ctx['nb_host']}) or Zabbix ({ctx['zbx_host']})"
 
             logger.info(
                 "Runner '%s': Connected. Starting sync (device_filter=%s, vm_filter=%s)...",
@@ -245,6 +255,7 @@ class LocalBackend:
                 finished=timezone.now(),
             )
             logger.info("Runner '%s': Sync completed successfully.", runner_name)
+            return None
         except RequestError as exc:
             if exc.req.status_code == 403:
                 # Log via the sync logger so the denied endpoint also lands in the Sync Log output,
@@ -256,20 +267,24 @@ class LocalBackend:
                     runner_name,
                     exc.req.url,
                 )
+                error = f"NetBox denied access to {exc.req.url} (403 Forbidden)"
             else:
                 logger.exception("Runner '%s': Sync failed with NetBox API error.", runner_name)
+                error = f"NetBox API error: {exc}"
             handler.flush()
             SyncLog.objects.filter(pk=sync_log_pk).update(
                 status=SyncLogStatus.FAILED,
                 finished=timezone.now(),
             )
-        except Exception:
+            return error
+        except Exception as exc:
             handler.flush()
             logger.exception("Runner '%s': Sync failed with exception.", runner_name)
             SyncLog.objects.filter(pk=sync_log_pk).update(
                 status=SyncLogStatus.FAILED,
                 finished=timezone.now(),
             )
+            return f"{type(exc).__name__}: {exc}"
         finally:
             # Persist anything still buffered before the handler is detached.
             handler.flush()
