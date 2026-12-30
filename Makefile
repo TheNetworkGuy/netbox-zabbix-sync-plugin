@@ -17,7 +17,7 @@ typecheck:
 	uv run ty check $(sources)
 
 unittest:
-	uv run pytest $(sources)/tests
+	uv run pytest tests
 
 pre-commit:
 	uv run pre-commit run --all-files
