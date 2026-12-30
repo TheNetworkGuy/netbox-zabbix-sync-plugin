@@ -8,10 +8,13 @@ needed — the key stays constant for a given deployment.
 
 import base64
 import hashlib
+import logging
 
 from cryptography.fernet import Fernet, InvalidToken
 from django.conf import settings
 from django.db import models
+
+logger = logging.getLogger(__name__)
 
 
 def _derive_key() -> bytes:
@@ -39,9 +42,12 @@ def decrypt_value(ciphertext: str) -> str:
         return ""
     try:
         return _get_fernet().decrypt(ciphertext.encode()).decode()
-    except (InvalidToken, Exception):
-        # If decryption fails (e.g. key changed, corrupted data),
-        # return empty string rather than crashing.
+    except InvalidToken:
+        # Key changed or data corrupted: return an empty string rather than
+        # crash, but leave a trace. Never log the value itself.
+        logger.warning(
+            "Could not decrypt a stored value. Was SECRET_KEY changed? The affected credential has to be entered again."
+        )
         return ""
 
 
