@@ -199,6 +199,8 @@ class LocalBackend:
         handler = SyncLogDBHandler(sync_log_pk)
         handler.setLevel(log_level)
         sync_logger.addHandler(handler)
+        # The plugin's own diagnostics must reach the sync log too
+        logger.addHandler(handler)
         try:
             logger.info("Runner '%s': Creating Sync instance...", runner_name)
             sync = Sync(ctx["config"])
@@ -273,6 +275,7 @@ class LocalBackend:
         finally:
             # Persist anything still buffered before the handler is detached.
             handler.flush()
+            logger.removeHandler(handler)
             sync_logger.removeHandler(handler)
             sync_logger.setLevel(prev_level)
 
